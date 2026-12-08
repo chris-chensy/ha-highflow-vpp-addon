@@ -1,0 +1,34 @@
+configuration:
+  realtime_interval:
+    name: Realtime poll interval (seconds)
+    description: How often to read live power, battery and grid data. 30 to 3600, default 60.
+  slow_interval:
+    name: Slow poll interval (minutes)
+    description: How often to read daily summaries, plan, bills, forecast and AEMO prices. 15 to 60, default 15.
+  power_station_id:
+    name: Power station id
+    description: Leave empty to use the only power station on your HighFlow account.
+  log_level:
+    name: Log level
+    description: Tokens, codes, serials, addresses and NMIs are never logged at any level.
+  mqtt_host:
+    name: MQTT broker host
+    description: Leave empty to use the Mosquitto broker add-on automatically.
+  mqtt_port:
+    name: MQTT broker port
+  mqtt_username:
+    name: MQTT username
+  mqtt_password:
+    name: MQTT password
+  mqtt_ssl:
+    name: MQTT over TLS
+  discovery_prefix:
+    name: MQTT discovery prefix
+    description: Must match Home Assistant's MQTT discovery prefix (default homeassistant).
+  oauth_redirect_uri:
+    name: OAuth redirect URI (advanced)
+    description: >-
+      Leave empty to sign in by pasting the callback address. Set only if you expose
+      port 8100 behind HTTPS; then HighFlow redirects there and sign-in completes automatically.
+network:
+  8100/tcp: Optional direct OAuth callback (only used with OAuth redirect URI)

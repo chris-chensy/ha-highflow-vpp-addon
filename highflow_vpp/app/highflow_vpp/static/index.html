@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HighFlow VPP</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f6f8; --card: #fff; --text: #1c1f24; --muted: #646b75; --line: #e1e4e8;
+    --accent: #0b7a75; --accent-text: #fff; --ok: #1a7f37; --bad: #c62828; --warn: #9a6700;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111418; --card: #1b1f24; --text: #e6e8eb; --muted: #9aa3ad; --line: #2c323a;
+            --accent: #2bb3ac; --accent-text: #041513; --ok: #4ac26b; --bad: #ff7b72; --warn: #d29922; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 12px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .row span:first-child { color: var(--muted); }
+  .row span:last-child { text-align: right; overflow-wrap: anywhere; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+  .pill.ok { color: var(--ok); border: 1px solid var(--ok); }
+  .pill.bad { color: var(--bad); border: 1px solid var(--bad); }
+  .pill.warn { color: var(--warn); border: 1px solid var(--warn); }
+  button { font: inherit; border-radius: 8px; padding: 9px 16px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  button:disabled { opacity: .6; cursor: default; }
+  textarea { width: 100%; min-height: 72px; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  ol { padding-left: 20px; margin: 8px 0 12px; }
+  li { margin: 6px 0; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  .msg { margin-top: 10px; min-height: 1.5em; }
+  .msg.err { color: var(--bad); }
+  .msg.ok { color: var(--ok); }
+  .hidden { display: none; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  a { color: var(--accent); }
+  .small { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HighFlow VPP</h1>
+  <p class="sub">Read-only bridge from HighFlow / MyVPP to Home Assistant sensors over MQTT.</p>
+
+  <section class="card">
+    <h2>Status</h2>
+    <div class="row"><span>HighFlow account</span><span id="s-auth">…</span></div>
+    <div class="row"><span>Granted scope</span><span id="s-scope">–</span></div>
+    <div class="row"><span>Power station</span><span id="s-station">–</span></div>
+    <div class="row"><span>MQTT</span><span id="s-mqtt">–</span></div>
+    <div class="row"><span>Last realtime poll</span><span id="s-rt">–</span></div>
+    <div class="row"><span>Last summary / plan / bills / prices poll</span><span id="s-slow">–</span></div>
+    <div class="row"><span>Last error</span><span id="s-err">–</span></div>
+    <p id="s-scope-note" class="small hidden"></p>
+    <p id="s-warn" class="small hidden"></p>
+  </section>
+
+  <section class="card" id="signin">
+    <h2>Sign in</h2>
+    <div id="signin-out">
+      <ol id="steps-paste">
+        <li>Click <b>Sign in to HighFlow</b>. A new tab opens on HighFlow's sign-in page.</li>
+        <li>After you sign in and approve, the tab goes to <code id="redir"></code>. It will say the site can't be reached. <b>That is expected.</b></li>
+        <li>Copy the whole address from that tab's address bar, paste it below and click <b>Finish sign-in</b>.</li>
+      </ol>
+      <p id="steps-auto" class="hidden">Click <b>Sign in to HighFlow</b>. After you approve, HighFlow redirects to your configured callback address and this page updates by itself. If it doesn't, paste that address below.</p>
+      <div class="actions">
+        <button class="primary" id="btn-signin">Sign in to HighFlow</button>
+        <a id="signin-link" class="hidden" target="_blank" rel="noopener noreferrer">Open the HighFlow sign-in page</a>
+      </div>
+      <p></p>
+      <textarea id="callback" placeholder="http://127.0.0.1:47821/oauth/callback?code=…&amp;state=…" autocomplete="off" spellcheck="false"></textarea>
+      <div class="actions" style="margin-top:8px"><button id="btn-finish">Finish sign-in</button></div>
+    </div>
+    <div id="signin-in" class="hidden">
+      <p>Signed in. Tokens are stored only in this add-on's <code>/data</code> folder and refresh automatically.</p>
+      <button id="btn-signout">Sign out</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Read-only guarantee</h2>
+    <p>This add-on can only call these HighFlow tools; any other call is refused before it leaves the add-on. It never creates, changes, cancels or stops a battery plan or schedule.</p>
+    <p id="tools" class="small"></p>
+  </section>
+  <p class="small" id="ver"></p>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const headers = { "Content-Type": "application/json", "X-HighFlow-UI": "1" };
+  let signedIn = null;
+
+  function ago(ts) {
+    if (!ts) return "never";
+    const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
+    const when = new Date(ts * 1000).toLocaleString();
+    if (s < 90) return `${s}s ago (${when})`;
+    if (s < 5400) return `${Math.round(s / 60)} min ago (${when})`;
+    return when;
+  }
+  function pill(text, cls) { return `<span class="pill ${cls}">${text}</span>`; }
+  function esc(t) { return String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  function msg(text, cls) { const m = $("msg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); }
+
+  async function refresh() {
+    let s;
+    try {
+      const r = await fetch("api/status", { cache: "no-store" });
+      s = await r.json();
+    } catch (e) { return; }
+    const a = s.auth, p = s.poll, m = s.mqtt;
+    $("s-auth").innerHTML = a.signed_in ? pill("Signed in", "ok") : pill("Not signed in", "bad");
+    $("s-scope").textContent = a.granted_scope || (a.signed_in ? "(not reported)" : "–");
+    $("s-station").textContent = p.station_selected
+      ? (p.station_count ? `selected (${p.station_count} on account)` : "selected") : (a.signed_in ? "looking up…" : "–");
+    $("s-mqtt").innerHTML = !m.configured ? pill("No broker", "bad")
+      : (m.connected ? pill("Connected", "ok") + ` <span class="small">(${esc(m.source)})</span>` : pill("Disconnected", "warn"));
+    $("s-rt").textContent = ago(p.last_realtime_ok) + (p.realtime_failures ? ` · ${p.realtime_failures} failures, backing off` : "");
+    $("s-slow").textContent = ago(p.last_slow_ok) + (p.slow_failures ? ` · ${p.slow_failures} failures, backing off` : "");
+    const err = p.last_error ? `${p.last_error} (${ago(p.last_error_at)})` : (m.error || "none");
+    $("s-err").textContent = err;
+    const notes = [p.station_note].concat(p.slow_warnings || []).filter(Boolean);
+    $("s-warn").textContent = notes.join(" · ");
+    $("s-warn").classList.toggle("hidden", !notes.length);
+    $("s-scope-note").textContent = a.scope_note || "";
+    $("s-scope-note").classList.toggle("hidden", !a.scope_note);
+    $("redir").textContent = s.redirect_uri;
+    $("steps-paste").classList.toggle("hidden", s.auto_callback);
+    $("steps-auto").classList.toggle("hidden", !s.auto_callback);
+    $("tools").textContent = s.allowed_tools.join(", ");
+    $("ver").textContent = `Add-on version ${s.version} · realtime every ${s.intervals.realtime_seconds}s · other data every ${Math.round(s.intervals.slow_seconds / 60)} min`;
+    if (signedIn !== a.signed_in) {
+      signedIn = a.signed_in;
+      $("signin-out").classList.toggle("hidden", signedIn);
+      $("signin-in").classList.toggle("hidden", !signedIn);
+    }
+  }
+
+  $("btn-signin").addEventListener("click", async () => {
+    msg("");
+    const win = window.open("about:blank", "_blank");
+    $("btn-signin").disabled = true;
+    try {
+      const r = await fetch("api/login/start", { method: "POST", headers, body: "{}" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Could not start sign-in");
+      const link = $("signin-link");
+      link.href = d.authorize_url;
+      link.classList.remove("hidden");
+      if (win) { win.opener = null; win.location.href = d.authorize_url; }
+      else msg("Your browser blocked the new tab. Use the link next to the button.", "");
+    } catch (e) {
+      if (win) win.close();
+      msg(e.message, "err");
+    } finally {
+      $("btn-signin").disabled = false;
+    }
+  });
+
+  $("btn-finish").addEventListener("click", async () => {
+    const value = $("callback").value.trim();
+    if (!value) { msg("Paste the address from the HighFlow tab first.", "err"); return; }
+    $("btn-finish").disabled = true;
+    try {
+      const r = await fetch("api/login/complete", { method: "POST", headers, body: JSON.stringify({ callback: value }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Sign-in failed");
+      $("callback").value = "";
+      $("signin-link").classList.add("hidden");
+      msg("Signed in. The first data arrives within a minute.", "ok");
+      refresh();
+    } catch (e) {
+      msg(e.message, "err");
+    } finally {
+      $("btn-finish").disabled = false;
+    }
+  });
+
+  $("btn-signout").addEventListener("click", async () => {
+    if (!confirm("Sign out of HighFlow? Sensors stop updating until you sign in again.")) return;
+    await fetch("api/logout", { method: "POST", headers, body: "{}" });
+    msg("Signed out.", "");
+    refresh();
+  });
+
+  refresh();
+  setInterval(refresh, 5000);
+})();
+</script>
+</body>
+</html>

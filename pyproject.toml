@@ -1,0 +1,17 @@
+[tool.pytest.ini_options]
+pythonpath = ["highflow_vpp/app", "."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["highflow_vpp/app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "BLE"]
+ignore = ["S101", "S104", "S105", "S106", "UP031"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "BLE", "B"]
