@@ -6,7 +6,6 @@ import asyncio
 import logging
 import os
 import signal
-from typing import Any
 
 import aiohttp
 from aiohttp import web
@@ -15,27 +14,13 @@ from . import __version__
 from .config import load_options
 from .const import CALLBACK_PORT, INGRESS_PORT, MCP_URL
 from .mcp_client import McpClient
-from .mqtt_bridge import MqttPublisher, resolve_mqtt_settings
+from .mqtt_bridge import MqttBridge
 from .oauth import OAuthManager, is_loopback_or_https
 from .poller import Poller
 from .redact import setup_logging
 from .web import INGRESS_PROXY, AppContext, create_callback_app, create_ingress_app
 
 _LOGGER = logging.getLogger("highflow_vpp")
-
-
-class _NullPublisher:
-    """Keeps polling (and the UI) working while no MQTT broker is configured."""
-
-    connected = False
-    last_error = None
-    settings = None
-
-    def publish_state(self, group: str, values: dict[str, Any]) -> None:
-        pass
-
-    def set_available(self, available: bool) -> None:
-        pass
 
 
 async def main() -> None:
@@ -49,18 +34,9 @@ async def main() -> None:
     oauth = OAuthManager(session, options.data_dir, os.environ.get("HIGHFLOW_MCP_URL", MCP_URL))
     mcp = McpClient(session, os.environ.get("HIGHFLOW_MCP_URL", MCP_URL), oauth)
 
-    settings = await resolve_mqtt_settings(options, session)
-    publisher: Any
-    mqtt_note = None
-    if settings:
-        publisher = MqttPublisher(settings, options.discovery_prefix)
-    else:
-        publisher = _NullPublisher()
-        mqtt_note = "No MQTT broker: install the Mosquitto broker add-on or set mqtt_host in the options"
-        _LOGGER.error(mqtt_note)
-
+    publisher = MqttBridge(options, session)
     poller = Poller(options, oauth, mcp, publisher)
-    ctx = AppContext(options, oauth, poller, publisher if settings else None, mqtt_note)
+    ctx = AppContext(options, oauth, poller, publisher)
 
     runners: list[web.AppRunner] = []
     allowed = {INGRESS_PROXY}
@@ -83,8 +59,7 @@ async def main() -> None:
             options.oauth_redirect_uri = ""
 
     tasks = [asyncio.create_task(poller.run(), name="poller")]
-    if settings:
-        tasks.append(asyncio.create_task(publisher.run(), name="mqtt"))
+    tasks.append(asyncio.create_task(publisher.run(), name="mqtt"))
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()

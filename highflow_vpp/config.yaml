@@ -1,5 +1,5 @@
 name: HighFlow VPP
-version: "0.1.0"
+version: "0.1.1"
 slug: highflow_vpp
 description: Read-only bridge from HighFlow / MyVPP to Home Assistant sensors over MQTT
 url: https://github.com/chris-chensy/ha-highflow-vpp-addon
@@ -13,7 +13,7 @@ ingress: true
 ingress_port: 8099
 panel_icon: mdi:solar-power-variant
 panel_title: HighFlow VPP
-# Needed to read the Mosquitto service from the Supervisor (SUPERVISOR_TOKEN).
+# Gives the add-on SUPERVISOR_TOKEN. GET /services/mqtt itself needs only the services entry below.
 hassio_api: true
 # "want" rather than "need": with "need" the add-on refuses to start unless the
 # Mosquitto add-on is installed, which would make the manual broker fallback unreachable.

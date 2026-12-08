@@ -50,9 +50,9 @@ class AppContext:
             "auth": self.oauth.status(),
             "poll": self.poller.status.as_dict(),
             "mqtt": {
-                "configured": publisher is not None,
+                "configured": bool(publisher and publisher.settings),
                 "connected": bool(publisher and publisher.connected),
-                "source": publisher.settings.source if publisher else None,
+                "source": publisher.settings.source if publisher and publisher.settings else None,
                 "error": (publisher.last_error if publisher else None) or self.mqtt_note,
             },
             "redirect_uri": self.redirect_uri,
