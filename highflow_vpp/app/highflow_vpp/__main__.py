@@ -19,7 +19,7 @@ from .mqtt_bridge import MqttPublisher, resolve_mqtt_settings
 from .oauth import OAuthManager, is_loopback_or_https
 from .poller import Poller
 from .redact import setup_logging
-from .web import AppContext, create_callback_app, create_ingress_app
+from .web import INGRESS_PROXY, AppContext, create_callback_app, create_ingress_app
 
 _LOGGER = logging.getLogger("highflow_vpp")
 
@@ -63,7 +63,10 @@ async def main() -> None:
     ctx = AppContext(options, oauth, poller, publisher if settings else None, mqtt_note)
 
     runners: list[web.AppRunner] = []
-    ingress_runner = web.AppRunner(create_ingress_app(ctx), access_log=None)
+    allowed = {INGRESS_PROXY}
+    # Development only (not an add-on option): extra client IPs allowed to reach the UI.
+    allowed |= {ip.strip() for ip in os.environ.get("HIGHFLOW_DEV_ALLOW_REMOTES", "").split(",") if ip.strip()}
+    ingress_runner = web.AppRunner(create_ingress_app(ctx, allowed_remotes=allowed), access_log=None)
     await ingress_runner.setup()
     await web.TCPSite(ingress_runner, "0.0.0.0", INGRESS_PORT).start()
     runners.append(ingress_runner)

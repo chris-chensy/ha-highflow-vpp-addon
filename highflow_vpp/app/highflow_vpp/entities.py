@@ -80,7 +80,9 @@ SENSORS: tuple[Sensor, ...] = (
     _energy("yesterday_home", "Home Energy Yesterday", "summary", None, "mdi:home-lightning-bolt"),
     _energy("yesterday_grid_import", "Grid Import Yesterday", "summary", None, "mdi:transmission-tower-import"),
     _energy("yesterday_grid_export", "Grid Export Yesterday", "summary", None, "mdi:transmission-tower-export"),
-    _energy("month_grid_import", "Grid Import This Month", "summary", "total_increasing", "mdi:calendar-month"),
+    # No state class: it can dip around midnight until HighFlow writes yesterday's summary,
+    # which total_increasing would misread as a meter reset.
+    _energy("month_grid_import", "Grid Import This Month", "summary", None, "mdi:calendar-month"),
     Sensor("plan_name", "Energy Plan", "plan", icon="mdi:file-document-outline"),
     Sensor("plan_status", "Energy Plan Status", "plan", icon="mdi:file-document-check-outline"),
     Sensor("current_vpp", "Current VPP", "plan", icon="mdi:lightning-bolt-circle"),

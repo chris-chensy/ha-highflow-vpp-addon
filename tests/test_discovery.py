@@ -51,6 +51,12 @@ def test_power_sensors(key):
     assert (p["device_class"], p["state_class"], p["unit_of_measurement"]) == ("power", "measurement", "W")
 
 
+def test_month_import_has_no_state_class():
+    # It drops at midnight until yesterday's summary is written; total_increasing would call that a reset.
+    assert "state_class" not in payload("month_grid_import")
+    assert payload("month_grid_import")["device_class"] == "energy"
+
+
 def test_battery_and_money_and_timestamps():
     assert payload("battery_soc")["device_class"] == "battery"
     assert payload("battery_soc")["unit_of_measurement"] == "%"

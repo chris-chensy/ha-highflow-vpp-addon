@@ -17,8 +17,10 @@ def test_config_yaml():
     assert config["version"] == __version__
     assert config["slug"] == "highflow_vpp"
     assert config["ingress"] is True and config["ingress_port"] == 8099
+    assert config["hassio_api"] is True
     assert set(config["arch"]) == {"amd64", "aarch64"}
     assert "mqtt:want" in config["services"]
+    assert config["schema"]["oauth_redirect_uri"] == "str?"
     assert set(config["options"]) == set(config["schema"])
     assert (ADDON / "translations" / "en.yaml").exists()
 

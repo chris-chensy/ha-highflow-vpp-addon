@@ -13,7 +13,10 @@ ingress: true
 ingress_port: 8099
 panel_icon: mdi:solar-power-variant
 panel_title: HighFlow VPP
-# "want" rather than "need" so the add-on still starts with a manually configured broker.
+# Needed to read the Mosquitto service from the Supervisor (SUPERVISOR_TOKEN).
+hassio_api: true
+# "want" rather than "need": with "need" the add-on refuses to start unless the
+# Mosquitto add-on is installed, which would make the manual broker fallback unreachable.
 services:
   - mqtt:want
 ports:
@@ -43,4 +46,5 @@ schema:
   mqtt_password: password?
   mqtt_ssl: bool
   discovery_prefix: str
-  oauth_redirect_uri: url?
+  # str, not url: an empty value means "use the paste-the-address sign-in".
+  oauth_redirect_uri: str?
