@@ -184,3 +184,23 @@ async def test_tokens_and_codes_never_reach_the_logs(oauth, session, caplog, tmp
     assert tokens["access_token"] not in text
     assert tokens["refresh_token"] not in text
     assert code not in text
+
+
+async def test_authorize_link_always_carries_client_id(oauth, mock_state, caplog):
+    with caplog.at_level(logging.INFO):
+        url = await oauth.start(LOOPBACK_REDIRECT_URI)
+    query = parse_qs(urlsplit(url).query)
+    (client_id,) = query["client_id"]
+    assert client_id and client_id in mock_state.clients
+    assert {"response_type", "client_id", "redirect_uri", "scope", "state", "code_challenge", "resource"} <= set(query)
+    assert f"client_id is {len(client_id)} characters" in caplog.text
+    assert client_id not in caplog.text and query["state"][0] not in caplog.text
+
+
+async def test_pasting_highflows_error_page_address_explains_it(oauth):
+    await oauth.start(LOOPBACK_REDIRECT_URI)
+    await oauth.start(LOOPBACK_REDIRECT_URI)
+    with pytest.raises(OAuthError, match="invalid_request client_id is required"):
+        await oauth.complete(
+            "https://api.example.test/api/auth/error?error=invalid_request&error_description=client_id+is+required"
+        )

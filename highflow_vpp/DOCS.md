@@ -47,7 +47,9 @@ With the defaults, the add-on asks the Supervisor for the Mosquitto add-on (`ser
 
 `mqtt:want` rather than `mqtt:need` is deliberate. `need` would refuse to start this add-on unless Mosquitto is installed, and the manual broker below would never be reachable.
 
-To use a different broker, set **MQTT broker host** (and port, username, password, TLS). Those options win over Mosquitto. The add-on still starts if no broker is available; the UI then shows MQTT as not configured and no sensors appear.
+To use a different broker, set **MQTT broker host** (and port, username, password, TLS). Those options win over Mosquitto. If you set the host by hand for the Mosquitto add-on, it is `core-mosquitto` (port 1883, with a Home Assistant user's name and password); `localhost`, `homeassistant.local` and the add-on's long slug name do not resolve from inside this add-on. Leave the host empty to use the automatic setup.
+
+The add-on still starts if no broker is available. The UI then shows MQTT as not configured, the add-on log says why (for example `answered HTTP 400: Service not enabled`), and it asks the Supervisor again every 30 seconds until Mosquitto appears. Sensors show up as soon as it connects; nothing needs a restart.
 
 ## Sign-in
 
@@ -198,7 +200,9 @@ The sign-in page is served on the ingress port and answers only to the Superviso
 
 ## Troubleshooting
 
-- **MQTT: No broker.** Install the Mosquitto add-on, or set a broker host.
+- **MQTT: No broker.** Install and start the Mosquitto broker add-on and leave **MQTT broker host** empty, or set the host to `core-mosquitto` with a username and password. The log line `Could not read the MQTT service from the Supervisor: ...` says what the Supervisor answered. `Service not enabled` means the Mosquitto add-on is not running (or has not registered yet); restart it.
+- **MQTT: `Name does not resolve`.** The manual **MQTT broker host** is not a name the add-on can see. For the Mosquitto add-on use `core-mosquitto`, or clear the option.
+- **HighFlow page says `Something went wrong ... invalid_request ... client_id is required`.** That page is HighFlow's, shown after its sign-in step when the authorization request it rebuilt has no client id. The add-on's link does carry one (the log line `Built the HighFlow sign-in link` lists the parameters, and the client id is never printed). Try the sign-in in a private/incognito window, or sign out of the HighFlow web app first, then click **Sign in** again. If it still happens, tell HighFlow support that `/api/auth/oauth2/authorize` resumed after login reports `client_id is required` for a dynamically registered public client with a loopback redirect. You can paste that error page's address into the add-on and it will show the same message.
 - **Power station: several found.** Set **Power station id** to the id you want. The UI does not print it (it is an account identifier); take it from a HighFlow session you already trust.
 - **Last error mentions authorization.** Sign in again. A rejected refresh token signs you out.
 - **Sensors unknown.** The device is signed in but HighFlow has no value for that field yet (no plan, no bill, no forecast, or the inverter does not report it).

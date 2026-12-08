@@ -275,6 +275,15 @@ class OAuthManager:
             "code_challenge_method": "S256",
             "resource": self._resource,
         }
+        if not client_id or not query["client_id"]:
+            raise OAuthError("Client registration produced no client_id; sign-in aborted")
+        # Names and sizes only, never values: this shows what the sign-in link carried if HighFlow's
+        # page later complains about a missing parameter.
+        _LOGGER.info(
+            "Built the HighFlow sign-in link (parameters: %s; client_id is %d characters)",
+            ", ".join(sorted(query)),
+            len(client_id),
+        )
         return f"{metadata['authorization_endpoint']}?{urlencode(query)}"
 
     async def complete(self, callback: str) -> None:
@@ -288,6 +297,11 @@ class OAuthManager:
         else:
             params = {"code": text}
         register_secret(params.get("code"))
+
+        if params.get("error") and not params.get("state"):
+            # Typically the address of HighFlow's own error page rather than the callback.
+            description = (params.get("error_description") or "")[:200]
+            raise OAuthError(f"HighFlow returned an error: {params['error'][:64]} {description}".strip())
 
         now = time.time()
         self._pending = {k: v for k, v in self._pending.items() if now - v.created < PENDING_TTL}
