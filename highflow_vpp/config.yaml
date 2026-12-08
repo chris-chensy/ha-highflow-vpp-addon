@@ -1,0 +1,50 @@
+name: HighFlow VPP
+version: "0.1.0"
+slug: highflow_vpp
+description: Read-only bridge from HighFlow / MyVPP to Home Assistant sensors over MQTT
+url: https://github.com/chris-chensy/ha-highflow-vpp-addon
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:solar-power-variant
+panel_title: HighFlow VPP
+# Needed to read the Mosquitto service from the Supervisor (SUPERVISOR_TOKEN).
+hassio_api: true
+# "want" rather than "need": with "need" the add-on refuses to start unless the
+# Mosquitto add-on is installed, which would make the manual broker fallback unreachable.
+services:
+  - mqtt:want
+ports:
+  8100/tcp: null
+ports_description:
+  8100/tcp: Optional direct OAuth callback (only used with oauth_redirect_uri)
+options:
+  realtime_interval: 60
+  slow_interval: 15
+  power_station_id: ""
+  log_level: info
+  mqtt_host: ""
+  mqtt_port: 1883
+  mqtt_username: ""
+  mqtt_password: ""
+  mqtt_ssl: false
+  discovery_prefix: homeassistant
+  oauth_redirect_uri: ""
+schema:
+  realtime_interval: int(30,3600)
+  slow_interval: int(15,60)
+  power_station_id: str?
+  log_level: list(debug|info|warning|error)
+  mqtt_host: str?
+  mqtt_port: port
+  mqtt_username: str?
+  mqtt_password: password?
+  mqtt_ssl: bool
+  discovery_prefix: str
+  # str, not url: an empty value means "use the paste-the-address sign-in".
+  oauth_redirect_uri: str?

@@ -1,0 +1,8 @@
+build_from:
+  amd64: ghcr.io/home-assistant/amd64-base-python:3.14-alpine3.24
+  aarch64: ghcr.io/home-assistant/aarch64-base-python:3.14-alpine3.24
+labels:
+  org.opencontainers.image.title: HighFlow VPP
+  org.opencontainers.image.description: Read-only bridge from HighFlow / MyVPP to Home Assistant sensors over MQTT
+  org.opencontainers.image.source: https://github.com/chris-chensy/ha-highflow-vpp-addon
+  org.opencontainers.image.licenses: MIT
